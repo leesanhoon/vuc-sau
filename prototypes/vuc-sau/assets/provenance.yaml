@@ -7,3 +7,10 @@
   date: 2026-12-01
   ships: true
 # Everything else (submarine, wrecks, seabed, creatures, sounds, text) is made in code at load time.
+- path: vendor/fonts/*.woff2
+  origin: licensed
+  source: {product: "Playfair Display, Be Vietnam Pro", url: https://fonts.google.com}
+  licence: {id: OFL-1.1}
+  tool: "Google Fonts css2 subsets (vietnamese, latin, latin-ext), saved locally"
+  date: 2026-12-01
+  ships: true

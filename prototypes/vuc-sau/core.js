@@ -8,7 +8,22 @@
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.x is CONFIG.x.value
 const STEP = 1 / 60;
-const SERIF = 'Georgia, "Times New Roman", "DejaVu Serif", serif';
+const SERIF = "'Playfair Display', Georgia, serif";      // titles and story lines (embedded, Vietnamese-capable)
+const BODY = "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif"; // HUD, hints, numbers (embedded)
+// Language: 'both' (Vietnamese + English underneath), 'en', 'vi'. L cycles; remembered between visits.
+let LANG = params.get('lang') || (() => { try { return localStorage.getItem('vucsau.lang'); } catch (e) { return null; } })() || 'both';
+function setLang(l) { LANG = l; try { localStorage.setItem('vucsau.lang', l); } catch (e) { /* private mode */ } relabelTouch(); }
+function cycleLang() { setLang({ both: 'en', en: 'vi', vi: 'both' }[LANG] || 'both'); }
+const T = (vi, en) => (LANG === 'en' ? en : vi);                       // the main line
+const T2 = (vi, en) => (LANG === 'both' ? en : '');                    // the English line under it, bilingual only
+const TL = (vi, en) => (LANG === 'both' ? `${vi} · ${en}` : T(vi, en)); // short labels: both on one line
+const LANG_NAME = () => ({ both: 'Tiếng Việt + English', en: 'English', vi: 'Tiếng Việt' }[LANG]);
+let fontsReady = false;
+if (document.fonts && document.fonts.load) {
+  Promise.all(['700 40px "Playfair Display"', '400 40px "Playfair Display"', 'italic 400 40px "Playfair Display"',
+    '400 16px "Be Vietnam Pro"', '600 16px "Be Vietnam Pro"', 'italic 400 16px "Be Vietnam Pro"']
+    .map(f => document.fonts.load(f, 'Vực Sâu ăâđêôơư ẠỰ'))).then(() => { fontsReady = true; }, () => { fontsReady = true; });
+} else fontsReady = true;
 const TITLE = 'Vực Sâu';
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
 const CHEAP = params.get('render') === 'cheap';
@@ -58,7 +73,8 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 function screenSpace() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
-function text(s, x, y, size, color, align = 'center', style = '', font = SERIF, shadow = true) {
+function text(s, x, y, size, color, align = 'center', style = '', font = BODY, shadow = true) {
+  if (!s) return;
   size = Math.round(size);
   ctx.font = `${style} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = size * 0.35; }
@@ -66,14 +82,21 @@ function text(s, x, y, size, color, align = 'center', style = '', font = SERIF, 
   ctx.shadowBlur = 0;
 }
 function spaced(s, x, y, size, color, gap, align = 'left', style = '') { // letter-spaced title text
-  size = Math.round(size); ctx.font = `${style} ${size}px ${SERIF}`;
+  s = s.normalize('NFC'); size = Math.round(size);
+  if ('letterSpacing' in ctx) { // native spacing keeps each letter and its accents in one glyph run
+    ctx.letterSpacing = `${gap}px`; ctx.font = `${style} ${size}px ${SERIF}`;
+    const tw = ctx.measureText(s).width - gap;
+    text(s, align === 'center' ? x - tw / 2 : x, y, size, color, 'left', style, SERIF);
+    ctx.letterSpacing = '0px'; return tw;
+  }
+  ctx.font = `${style} ${size}px ${SERIF}`;
   const ws = [...s].map(c => ctx.measureText(c).width);
   const total = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
   let cx = align === 'center' ? x - total / 2 : x;
-  [...s].forEach((c, i) => { text(c, cx, y, size, color, 'left', style); cx += ws[i] + gap; });
+  [...s].forEach((c, i) => { text(c, cx, y, size, color, 'left', style, SERIF); cx += ws[i] + gap; });
   return total;
 }
-function textW(s, size, style = '') { ctx.font = `${style} ${Math.round(size)}px ${SERIF}`; return ctx.measureText(s).width; }
+function textW(s, size, style = '', font = SERIF) { ctx.font = `${style} ${Math.round(size)}px ${font}`; return ctx.measureText(s).width; }
 function rrect(g, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
   g.beginPath(); g.moveTo(x + r, y);
@@ -87,7 +110,7 @@ const down = new Set(), hit = new Set();
 const ACTIONS = {
   fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   up: ['Space'], dive: ['ShiftLeft', 'ShiftRight'], lamp: ['KeyF'], sonar: ['KeyQ'], use: ['KeyE'],
-  map: ['KeyC', 'Tab'], ok: ['Enter', 'NumpadEnter'], pause: ['Escape', 'KeyP'], mute: ['KeyM'], retry: ['KeyR'],
+  map: ['KeyC', 'Tab'], lang: ['KeyL'], ok: ['Enter', 'NumpadEnter'], pause: ['Escape', 'KeyP'], mute: ['KeyM'], retry: ['KeyR'],
 };
 const held = a => ACTIONS[a].some(c => down.has(c));
 const tapped = a => ACTIONS[a].some(c => hit.has(c));
@@ -147,6 +170,10 @@ for (const b of document.querySelectorAll('#touch [data-code]')) {
   b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   b.addEventListener('lostpointercapture', off);
 }
+function relabelTouch() { // data-vi / data-en on each button
+  for (const b of document.querySelectorAll('#touch [data-en]')) b.textContent = LANG === 'en' ? b.dataset.en : b.dataset.vi;
+}
+relabelTouch();
 
 // ---- Sound: synthesised; started on first input; M mutes -----------------------------------
 let audio = null, muted = false, sfxN = 0;

@@ -9,13 +9,14 @@
 <meta name="theme-color" content="#04101a">
 <title>Vực Sâu</title>
 <script>if(location.protocol==='http:'&&location.hostname==='vucsau.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #04101a; }
   body { user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   canvas { display: block; position: fixed; left: 0; top: 0; }
   #hud { pointer-events: none; }
   #touch { display: none; position: fixed; inset: 0; pointer-events: none;
-    font-family: Georgia, "Times New Roman", "DejaVu Serif", serif; }
+    font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif; }
   #stickzone { position: absolute; left: 0; bottom: 0; width: 45%; height: 70%; pointer-events: auto; }
   #stickbase { display: none; position: absolute; width: 120px; height: 120px; border-radius: 50%;
     background: rgba(255,255,255,0.10); border: 2px solid rgba(230,190,120,0.45); }
@@ -32,11 +33,11 @@
 <canvas id="hud"></canvas>
 <div id="touch">
   <div id="stickzone"><div id="stickbase"><div id="knob"></div></div></div>
-  <div class="b" style="right:24px;bottom:110px" data-code="Space">LÊN</div>
-  <div class="b" style="right:24px;bottom:30px" data-code="ShiftLeft">XUỐNG</div>
-  <div class="b" style="right:104px;bottom:30px" data-code="KeyQ">SONAR</div>
-  <div class="b" style="right:104px;bottom:110px" data-code="KeyE">THU</div>
-  <div class="b" style="right:184px;bottom:30px" data-code="KeyF">ĐÈN</div>
+  <div class="b" style="right:24px;bottom:110px" data-code="Space" data-vi="LÊN" data-en="UP">LÊN</div>
+  <div class="b" style="right:24px;bottom:30px" data-code="ShiftLeft" data-vi="XUỐNG" data-en="DIVE">XUỐNG</div>
+  <div class="b" style="right:104px;bottom:30px" data-code="KeyQ" data-vi="SONAR" data-en="SONAR">SONAR</div>
+  <div class="b" style="right:104px;bottom:110px" data-code="KeyE" data-vi="THU" data-en="GRAB">THU</div>
+  <div class="b" style="right:184px;bottom:30px" data-code="KeyF" data-vi="ĐÈN" data-en="LAMP">ĐÈN</div>
   <div class="b" style="left:12px;top:12px;width:48px;height:48px" data-code="Escape">II</div>
   <div class="b" style="left:12px;top:70px;width:48px;height:48px" data-code="KeyC">MAP</div>
 </div>

@@ -101,24 +101,24 @@ function reset() {
     fishes.push(makeFish(x, Math.min(-tune.fish_min_depth - 5, groundY(x, z) + 12), z));
   }
   state = {
-    t: 0, score: 0, gained: '',
+    t: 0, score: 0, gained: ['', ''],
     sub: { pos: new THREE.Vector3(7, -3, -6), prev: new THREE.Vector3(7, -3, -6), vel: V3(), yaw: Math.PI, yawVel: 0, lamp: true, oxygen: tune.oxygen_max, hull: tune.hull_max, boxes: 0, bumpCd: 0, pitch: 0, roll: 0 },
     sonar: { cd: 0, show: 0, target: null, pulseT: -1, pingAt: -99 },
     msgs: [], hint: 0, flash: 0, shake: 0, alarmCd: 0, creakCd: 0, fade: 1, map: false,
-    stats: { pings: 0, damage: 0, maxDepth: 0, zaps: 0, bites: 0 }, cause: '', endT: 0,
+    stats: { pings: 0, damage: 0, maxDepth: 0, zaps: 0, bites: 0 }, cause: ['', ''], endT: 0,
   };
   camPos.set(0, 4, 20); camLook.set(0, -3, 0);
-  say('Phao số 7. Nước lặng, trời không trăng.', 4);
-  say('Đêm qua, năm con tàu chìm dưới vực này. Hộp đen của chúng vẫn đang nhấp nháy.', 5);
+  say('Phao số 7. Nước lặng, trời không trăng.', 'Buoy Seven. Still water, no moon.', 4);
+  say('Đêm qua, năm con tàu chìm dưới vực này. Hộp đen của chúng vẫn đang nhấp nháy.', 'Last night five ships sank into this trench. Their black boxes are still blinking.', 5);
 }
-function say(text, dur = 4) { state.msgs.push({ text, t: dur, max: dur }); }
+function say(vi, en, dur = 4) { state.msgs.push({ vi, en, t: dur, max: dur }); }
 const boxLimit = () => tune.hull_limit_start + state.sub.boxes * tune.hull_limit_per_box;
 function nextTarget() {
   const s = state.sub;
-  if (s.boxes >= 5) return { kind: 'buoy', pos: new THREE.Vector3(0, -2, 0), name: 'PHAO NỔI' };
+  if (s.boxes >= 5) return { kind: 'buoy', pos: new THREE.Vector3(0, -2, 0), name: ['PHAO NỔI', 'BUOY'] };
   let best = null, bd = 1e9;
   for (const w of WRECKS) if (!w.collected) { const d = w.boxPos.distanceTo(s.pos); if (d < bd) { bd = d; best = w; } }
-  return best && { kind: 'wreck', pos: best.boxPos, name: 'XÁC TÀU', w: best };
+  return best && { kind: 'wreck', pos: best.boxPos, name: ['XÁC TÀU', 'WRECK'], w: best };
 }
 function hurt(n, why) {
   const s = state.sub; s.hull = Math.max(0, s.hull - n); state.stats.damage += n; state.flash = Math.min(1, state.flash + n / 30); state.shake = Math.min(1, state.shake + n / 25);
@@ -170,7 +170,7 @@ function updatePlay(dt) {
   const r = Math.hypot(s.pos.x, s.pos.z);
   if (r > WORLD_R + 25) {
     s.pos.x *= (WORLD_R + 25) / r; s.pos.z *= (WORLD_R + 25) / r;
-    if (state.t - (state.rimT || -9) > 6) { state.rimT = state.t; say('Dòng hải lưu lạnh đẩy tàu quay lại. Phía trước chỉ còn bóng tối.', 3.5); }
+    if (state.t - (state.rimT || -9) > 6) { state.rimT = state.t; say('Dòng hải lưu lạnh đẩy tàu quay lại. Phía trước chỉ còn bóng tối.', 'A cold current pushes you back. Nothing ahead but darkness.', 3.5); }
   }
   // the lamp
   if (tapped('lamp')) { s.lamp = !s.lamp; sfx.lamp(s.lamp); events.push({ type: 'lamp', on: s.lamp }); }
@@ -203,7 +203,7 @@ function updatePlay(dt) {
     const tg = nextTarget(); so.target = tg;
     const d = tg ? tg.pos.distanceTo(s.pos) : 1e9;
     if (tg && (d < tune.sonar_range || tg.kind === 'buoy')) { so.show = tune.sonar_show; if (tg.w) tg.w.found = true; sfx.echo(d); }
-    else { so.show = tune.sonar_show * 0.6; so.weak = true; say('Tiếng vọng yếu… xác tàu ở rất xa, theo hướng mũi tên mờ.', 3); }
+    else { so.show = tune.sonar_show * 0.6; so.weak = true; say('Tiếng vọng yếu… xác tàu ở rất xa, theo hướng mũi tên mờ.', 'A faint echo… the wreck is far away. Follow the dim arrow.', 3); }
     if (tg && d < tune.sonar_range) so.weak = false;
     events.push({ type: 'sonar', target: tg && tg.kind, dist: d });
   }
@@ -213,27 +213,27 @@ function updatePlay(dt) {
   if (state.canCollect && tapped('use')) {
     const w = state.canCollect; w.collected = true; w.box.visible = false; s.boxes++; sfx.collect();
     events.push({ type: 'collect', i: w.i, boxes: s.boxes });
-    if (s.boxes < 5) say(`Hộp đen ${s.boxes}/5. Vỏ tàu được gia cố — giờ chịu được tới ${boxLimit()} m.`, 4.5);
-    else say('Đủ năm hộp đen. Trở về phao nổi trên mặt nước.', 6);
+    if (s.boxes < 5) say(`Hộp đen ${s.boxes}/5. Vỏ tàu được gia cố — giờ chịu được tới ${boxLimit()} m.`, `Black box ${s.boxes}/5. Hull reinforced — now safe down to ${boxLimit()} m.`, 4.5);
+    else say('Đủ năm hộp đen. Trở về phao nổi trên mặt nước.', 'All five black boxes. Return to the buoy on the surface.', 6);
   }
   if (s.boxes >= 5 && Math.hypot(s.pos.x, s.pos.z) < 18 && depth < tune.surface_depth + 2) {
     scene = 'results'; state.endT = 0; sfx.win(); events.push({ type: 'win', t: state.t });
-    state.gained = `Mang về đủ 5 hộp đen sau ${fmtTime(state.t)}`; return;
+    state.gained = [`Mang về đủ 5 hộp đen sau ${fmtTime(state.t)}`, `All 5 black boxes recovered in ${fmtTime(state.t)}`]; return;
   }
   // creatures
   for (const j of jellies) updateJelly(j, dt);
   for (const f of fishes) updateFish(f, dt);
   // tutorial nudges
-  if (state.hint === 0 && state.t > 9) { say('Bấm Q để phát sóng sonar. Tiếng vọng sẽ chỉ đường tới xác tàu gần nhất.', 5); state.hint = 1; }
-  if (state.hint === 1 && state.stats.pings > 0 && state.t > 14) { say('Dưỡng khí chỉ nạp lại khi nổi gần mặt nước — hoặc trong cột bọt khí nóng dưới đáy.', 5); state.hint = 2; }
-  if (state.hint === 2 && depth > 70) { say('Ở dưới sâu có thứ bị ánh đèn thu hút. Bấm F để tắt đèn và lẩn đi.', 5); state.hint = 3; }
+  if (state.hint === 0 && state.t > 9) { say('Bấm Q để phát sóng sonar. Tiếng vọng sẽ chỉ đường tới xác tàu gần nhất.', 'Press Q to ping the sonar. The echo points to the nearest wreck.', 5); state.hint = 1; }
+  if (state.hint === 1 && state.stats.pings > 0 && state.t > 14) { say('Dưỡng khí chỉ nạp lại khi nổi gần mặt nước — hoặc trong cột bọt khí nóng dưới đáy.', 'Air refills only near the surface — or inside a warm bubble vent on the seabed.', 5); state.hint = 2; }
+  if (state.hint === 2 && depth > 70) { say('Ở dưới sâu có thứ bị ánh đèn thu hút. Bấm F để tắt đèn và lẩn đi.', 'Something down here is drawn to light. Press F to switch the lamp off and hide.', 5); state.hint = 3; }
   // messages
   if (state.msgs.length) { state.msgs[0].t -= dt; if (state.msgs[0].t <= 0) state.msgs.shift(); }
   state.flash = Math.max(0, state.flash - dt * 1.5); state.shake = Math.max(0, state.shake - dt * 1.8);
   if (s.hull <= 0) {
     scene = 'over'; state.endT = 0; sfx.lose();
-    state.cause = s.oxygen <= 0 ? 'Hết dưỡng khí.' : over > 0 ? `Vỏ tàu vỡ vụn ở độ sâu ${Math.round(depth)} m.` : 'Vỏ tàu không chịu nổi nữa.';
-    state.gained = `Thu được ${s.boxes}/5 hộp đen · sâu nhất ${Math.round(state.stats.maxDepth)} m`;
+    state.cause = s.oxygen <= 0 ? ['Hết dưỡng khí.', 'Out of air.'] : over > 0 ? [`Vỏ tàu vỡ vụn ở độ sâu ${Math.round(depth)} m.`, `The hull crumpled at ${Math.round(depth)} m.`] : ['Vỏ tàu không chịu nổi nữa.', 'The hull gave way.'];
+    state.gained = [`Thu được ${s.boxes}/5 hộp đen · sâu nhất ${Math.round(state.stats.maxDepth)} m`, `Recovered ${s.boxes}/5 black boxes · deepest ${Math.round(state.stats.maxDepth)} m`];
     events.push({ type: 'over', cause: state.cause, t: state.t });
   }
 }
@@ -390,20 +390,21 @@ function vignette(k = 0.75) {
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
 }
 function bar(x, y, w, label, v, max, color, warn) {
-  text(label, x, y, 11 * U, warn ? '#ff8a70' : 'rgba(233,228,214,0.75)', 'left', '', SERIF);
+  text(label, x, y, 11 * U, warn ? '#ff8a70' : 'rgba(233,228,214,0.75)', 'left', '600');
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y + 11 * U, w, 4 * U);
   ctx.fillStyle = warn && Math.sin(state.t * 10) > 0 ? '#ff5a40' : color; ctx.fillRect(x, y + 11 * U, w * clamp(v / max, 0, 1), 4 * U);
 }
 function project(v) { _a.copy(v).project(camera); return { x: (_a.x + 1) / 2 * VW, y: (1 - _a.y) / 2 * VH, behind: _a.z > 1 }; }
-function drawMarker(pos, label, color, strong) {
+function drawMarker(pos, names, color, strong) {
+  const label = T(names[0], names[1]);
   const p = project(pos), d = pos.distanceTo(state.sub.pos), m = 50 * U;
   const on = !p.behind && p.x > m && p.x < VW - m && p.y > m && p.y < VH - m;
   ctx.globalAlpha = strong ? 1 : 0.45;
   if (on) {
     const r = 9 * U; ctx.strokeStyle = color; ctx.lineWidth = 1.5 * U;
     ctx.beginPath(); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath(); ctx.stroke();
-    text(label, p.x, p.y - 22 * U, 12 * U, color, 'center', '', SERIF);
-    text(`${Math.round(d)} m · sâu ${Math.round(-pos.y)} m`, p.x, p.y + 24 * U, 11 * U, PALE, 'center', 'italic');
+    text(label, p.x, p.y - 22 * U, 12 * U, color, 'center', '600');
+    text(`${Math.round(d)} m · ${T('sâu', 'depth')} ${Math.round(-pos.y)} m`, p.x, p.y + 24 * U, 11 * U, PALE, 'center', 'italic');
   } else {
     let dx = p.x - VW / 2, dy = p.y - VH / 2; if (p.behind) { dx = -dx; dy = -dy; }
     const a = Math.atan2(dy, dx), R = Math.min(VW, VH) * 0.36;
@@ -420,9 +421,9 @@ function drawCompass() {
   const heading = s.yaw;
   const mark = (ang, label, color, size) => {
     const d = angDiff(heading, ang); if (Math.abs(d) > 1.2) return;
-    text(label, cx - d / 1.2 * w / 2, y, size, color, 'center', '', SERIF);
+    text(label, cx - d / 1.2 * w / 2, y, size, color, 'center', '600');
   };
-  [['B', Math.PI], ['Đ', Math.PI / 2], ['N', 0], ['T', -Math.PI / 2]].forEach(([l, a]) => mark(a, l, PALE, 14 * U));
+  [[T('B', 'N'), Math.PI], [T('Đ', 'E'), Math.PI / 2], [T('N', 'S'), 0], [T('T', 'W'), -Math.PI / 2]].forEach(([l, a]) => mark(a, l, PALE, 14 * U));
   const bearing = v => Math.atan2(v.x - s.pos.x, v.z - s.pos.z);
   mark(bearing({ x: 0, z: 0 }), '⚑', GOLD, 14 * U);
   for (const w2 of WRECKS) if (w2.found && !w2.collected) mark(bearing(w2), '◆', '#ff7a5a', 12 * U);
@@ -436,36 +437,38 @@ function drawHUD() {
   // markers
   const tg = nextTarget();
   if (so.show > 0 && so.target) drawMarker(so.target.pos, so.target.name, so.target.kind === 'buoy' ? GOLD : '#ff8a6a', !so.weak);
-  for (const w of WRECKS) if (!w.collected && w.boxPos.distanceTo(s.pos) < 45 && !(so.show > 0 && so.target && so.target.w === w)) drawMarker(w.boxPos, 'HỘP ĐEN', '#ff8a6a', true);
-  if (s.boxes >= 5 && !(so.show > 0)) drawMarker(new THREE.Vector3(0, -2, 0), 'PHAO NỔI', GOLD, false);
+  for (const w of WRECKS) if (!w.collected && w.boxPos.distanceTo(s.pos) < 45 && !(so.show > 0 && so.target && so.target.w === w)) drawMarker(w.boxPos, ['HỘP ĐEN', 'BLACK BOX'], '#ff8a6a', true);
+  if (s.boxes >= 5 && !(so.show > 0)) drawMarker(new THREE.Vector3(0, -2, 0), ['PHAO NỔI', 'BUOY'], GOLD, false);
   // depth block
   const x = 34 * U, y = 34 * U;
-  spaced('ĐỘ SÂU', x, y, 11 * U, 'rgba(233,228,214,0.7)', 3 * U);
-  text(`${Math.round(depth)}`, x, y + 36 * U, 46 * U, depth > lim ? '#ff6a50' : PALE, 'left', '', SERIF);
+  text(TL('ĐỘ SÂU', 'DEPTH'), x, y, 11 * U, 'rgba(233,228,214,0.7)', 'left', '600');
+  text(`${Math.round(depth)}`, x, y + 36 * U, 46 * U, depth > lim ? '#ff6a50' : PALE, 'left', '400', SERIF);
   text('m', x + textW(`${Math.round(depth)}`, 46 * U) + 6 * U, y + 44 * U, 18 * U, 'rgba(233,228,214,0.7)', 'left', 'italic');
   const nearLim = depth > lim - 10;
-  text(depth > lim ? `VƯỢT GIỚI HẠN VỎ ${lim} m` : `vỏ chịu tới ${lim} m`, x, y + 72 * U, 13 * U, depth > lim ? (Math.sin(state.t * 8) > 0 ? '#ff6a50' : '#ffb0a0') : nearLim ? '#ffcf80' : GOLD, 'left', depth > lim ? '' : 'italic');
-  bar(x, y + 92 * U, 170 * U, 'DƯỠNG KHÍ' + (state.inVent ? ' · đang nạp' : depth < tune.surface_depth ? ' · đang nạp' : ''), s.oxygen, tune.oxygen_max, '#7fd6ff', s.oxygen < tune.oxygen_max * 0.22);
-  bar(x, y + 124 * U, 170 * U, 'VỎ TÀU', s.hull, tune.hull_max, '#e8c069', s.hull < 30);
+  text(depth > lim ? T(`VƯỢT GIỚI HẠN VỎ ${lim} m`, `HULL LIMIT ${lim} m EXCEEDED`) : T(`vỏ chịu tới ${lim} m`, `hull rated to ${lim} m`), x, y + 72 * U, 13 * U, depth > lim ? (Math.sin(state.t * 8) > 0 ? '#ff6a50' : '#ffb0a0') : nearLim ? '#ffcf80' : GOLD, 'left', depth > lim ? '' : 'italic');
+  bar(x, y + 92 * U, 170 * U, TL('DƯỠNG KHÍ', 'AIR') + (state.inVent || depth < tune.surface_depth ? T(' · đang nạp', ' · refilling') : ''), s.oxygen, tune.oxygen_max, '#7fd6ff', s.oxygen < tune.oxygen_max * 0.22);
+  bar(x, y + 124 * U, 170 * U, TL('VỎ TÀU', 'HULL'), s.hull, tune.hull_max, '#e8c069', s.hull < 30);
   // black boxes
   const rx = VW - 34 * U;
-  spaced('HỘP ĐEN', rx - textW('HỘP ĐEN', 11 * U) - 18 * U, y, 11 * U, 'rgba(233,228,214,0.7)', 3 * U);
+  text(TL('HỘP ĐEN', 'BLACK BOXES'), rx, y, 11 * U, 'rgba(233,228,214,0.7)', 'right', '600');
   for (let i = 0; i < 5; i++) {
     const cx = rx - (4 - i) * 22 * U - 7 * U, cy = y + 28 * U, r = 7 * U;
     ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath();
     if (i < s.boxes) { ctx.fillStyle = '#ff8a3a'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(233,228,214,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
-  text(s.lamp ? 'ĐÈN: BẬT' : 'ĐÈN: TẮT', rx, y + 56 * U, 11 * U, s.lamp ? GOLD : '#8aa0b0', 'right', '');
-  text(so.cd > 0 ? `SONAR ${so.cd.toFixed(1)}s` : 'SONAR SẴN SÀNG', rx, y + 74 * U, 11 * U, so.cd > 0 ? '#8aa0b0' : '#7fe6ff', 'right', '');
+  text(s.lamp ? TL('ĐÈN: BẬT', 'LAMP: ON') : TL('ĐÈN: TẮT', 'LAMP: OFF'), rx, y + 56 * U, 11 * U, s.lamp ? GOLD : '#8aa0b0', 'right', '600');
+  text(so.cd > 0 ? `SONAR ${so.cd.toFixed(1)}s` : TL('SONAR SẴN SÀNG', 'SONAR READY'), rx, y + 74 * U, 11 * U, so.cd > 0 ? '#8aa0b0' : '#7fe6ff', 'right', '600');
   drawCompass();
   // prompt and subtitles
-  if (state.canCollect) text(touchOn ? 'Chạm THU để lấy hộp đen' : 'E — thu hộp đen', VW / 2, VH * 0.62, 18 * U, '#ffd0a0', 'center', 'italic');
-  if (state.inVent && s.oxygen < tune.oxygen_max - 1) text('Cột bọt khí nóng — dưỡng khí đang được nạp', VW / 2, VH * 0.68, 14 * U, '#ffd8a0', 'center', 'italic');
+  if (state.canCollect) { text(touchOn ? T('Chạm THU để lấy hộp đen', 'Tap GRAB to take the black box') : T('E — thu hộp đen', 'E — take the black box'), VW / 2, VH * 0.62, 18 * U, '#ffd0a0', 'center', 'italic'); text(T2('', touchOn ? 'Tap GRAB to take the black box' : 'E — take the black box'), VW / 2, VH * 0.62 + 22 * U, 13 * U, 'rgba(255,208,160,0.7)', 'center', 'italic'); }
+  if (state.inVent && s.oxygen < tune.oxygen_max - 1) text(T('Cột bọt khí nóng — dưỡng khí đang được nạp', 'Warm bubble vent — refilling air'), VW / 2, VH * 0.68 + 10 * U, 14 * U, '#ffd8a0', 'center', 'italic');
   if (state.msgs.length) {
     const m = state.msgs[0], a = Math.min(1, (m.max - m.t) * 2, m.t * 2);
-    ctx.globalAlpha = clamp(a, 0, 1); text(m.text, VW / 2, VH - 70 * U, 19 * U, PALE, 'center', 'italic'); ctx.globalAlpha = 1;
+    ctx.globalAlpha = clamp(a, 0, 1); const two = LANG === 'both';
+    text(T(m.vi, m.en), VW / 2, VH - (two ? 84 : 70) * U, 20 * U, PALE, 'center', 'italic', SERIF);
+    text(T2(m.vi, m.en), VW / 2, VH - 58 * U, 14 * U, 'rgba(233,228,214,0.65)', 'center', 'italic'); ctx.globalAlpha = 1;
   }
-  if (!touchOn) text('W/S tiến lùi · A/D quay · Space nổi · Shift lặn · F đèn · Q sonar · E thu · C bản đồ · Esc dừng', VW / 2, VH - 24 * U, 11 * U, 'rgba(233,228,214,0.45)', 'center', '', SERIF, false);
+  if (!touchOn) text(T('W/S tiến lùi · A/D quay · Space nổi · Shift lặn · F đèn · Q sonar · E thu · C hải đồ · L ngôn ngữ · Esc dừng', 'W/S move · A/D turn · Space rise · Shift dive · F lamp · Q sonar · E grab · C map · L language · Esc pause'), VW / 2, VH - 24 * U, 11 * U, 'rgba(233,228,214,0.45)', 'center', '', BODY, false);
   // letterbox bars, cinematic
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, 6 * U); ctx.fillRect(0, VH - 6 * U, VW, 6 * U);
   if (state.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH); }
@@ -476,8 +479,8 @@ function drawMap() {
   ctx.globalAlpha = 0.9; ctx.imageSmoothingEnabled = true; ctx.drawImage(world.mapCanvas, x0, y0, S, S); ctx.globalAlpha = 1;
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, S, S);
   const P = (x, z) => [x0 + (x / span + 0.5) * S, y0 + (z / span + 0.5) * S];
-  spaced('HẢI ĐỒ', VW / 2, y0 - 22 * U, 16 * U, PALE, 6 * U, 'center');
-  let [bx, by] = P(0, 0); text('⚑', bx, by, 18 * U, GOLD); text('phao', bx, by + 16 * U, 11 * U, GOLD, 'center', 'italic');
+  spaced(TL('HẢI ĐỒ', 'CHART'), VW / 2, y0 - 22 * U, 16 * U, PALE, 6 * U, 'center');
+  let [bx, by] = P(0, 0); text('⚑', bx, by, 18 * U, GOLD); text(T('phao', 'buoy'), bx, by + 16 * U, 11 * U, GOLD, 'center', 'italic');
   for (const w of WRECKS) {
     if (!w.found && !w.collected) continue;
     const [wx, wy] = P(w.x, w.z); text(w.collected ? '◇' : '◆', wx, wy, 16 * U, w.collected ? '#8aa0b0' : '#ff8a5a');
@@ -487,41 +490,75 @@ function drawMap() {
   const s = state.sub, [sx, sy] = P(s.pos.x, s.pos.z);
   ctx.save(); ctx.translate(sx, sy); ctx.rotate(-s.yaw + Math.PI); ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(0, -9 * U); ctx.lineTo(6 * U, 7 * U); ctx.lineTo(-6 * U, 7 * U); ctx.closePath(); ctx.fill(); ctx.restore();
-  text('Xác tàu chỉ hiện sau khi sonar dò thấy · chấm cam: cột bọt khí nóng · C để đóng', VW / 2, y0 + S + 20 * U, 12 * U, 'rgba(233,228,214,0.7)', 'center', 'italic');
+  text(T('Xác tàu chỉ hiện sau khi sonar dò thấy · chấm cam: cột bọt khí nóng · C để đóng', 'Wrecks appear once sonar finds them · orange dots: bubble vents · C to close'), VW / 2, y0 + S + 20 * U, 12 * U, 'rgba(233,228,214,0.7)', 'center', 'italic');
+  text(T2('', 'Wrecks appear once sonar finds them · orange dots: bubble vents · C to close'), VW / 2, y0 + S + 38 * U, 11 * U, 'rgba(233,228,214,0.5)', 'center', 'italic');
 }
-function button(label, cx, cy, w, h, fn) {
+function button(label, sub, cx, cy, w, h, fn) {
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
   ctx.fillStyle = 'rgba(217,181,106,0.08)'; ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
-  spaced(label, cx, cy, 16 * U, PALE, 5 * U, 'center');
+  if (sub) { text(label, cx, cy - 7 * U, 17 * U, PALE, 'center', '700', SERIF); text(sub, cx, cy + 13 * U, 11 * U, 'rgba(233,228,214,0.65)', 'center', '600'); }
+  else text(label, cx, cy, 17 * U, PALE, 'center', '700', SERIF);
   pointerUI.push({ x: cx - w / 2, y: cy - h / 2, w, h, fn });
+}
+function langChip(x, y, align = 'left') { // a clickable language switch
+  const s = `${T('Ngôn ngữ', 'Language')}: ${LANG_NAME()}  ·  L`, w = textW(s, 12 * U, '600', BODY) + 24 * U, h = 26 * U;
+  const x0 = align === 'right' ? x - w : x;
+  ctx.strokeStyle = 'rgba(217,181,106,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(x0, y - h / 2, w, h);
+  text(s, x0 + w / 2, y, 12 * U, GOLD, 'center', '600');
+  pointerUI.push({ x: x0, y: y - h / 2, w, h, fn: cycleLang });
 }
 function drawTitle() {
   screenSpace(); ctx.clearRect(0, 0, VW, VH); pointerUI.length = 0;
-  const g = ctx.createLinearGradient(0, 0, VW * 0.65, 0); g.addColorStop(0, 'rgba(1,6,12,0.88)'); g.addColorStop(1, 'rgba(1,6,12,0)');
+  const g = ctx.createLinearGradient(0, 0, VW * 0.65, 0); g.addColorStop(0, 'rgba(1,6,12,0.9)'); g.addColorStop(1, 'rgba(1,6,12,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); vignette(0.6);
-  const x = Math.max(40 * U, VW * 0.08), y = VH * 0.3;
-  spaced('MỘT CHUYẾN LẶN ĐÊM', x, y - 62 * U, 13 * U, GOLD, 6 * U);
-  spaced('VỰC SÂU', x - 4 * U, y, 92 * U, PALE, 10 * U);
-  ctx.fillStyle = GOLD; ctx.fillRect(x, y + 58 * U, 64 * U, 1.5);
-  const lines = ['Năm con tàu chìm xuống vực trong cùng một đêm bão.', 'Hộp đen của chúng vẫn nhấp nháy dưới đáy, nơi ánh trăng không chạm tới.', 'Bạn có một chiếc tàu ngầm nhỏ, một ngọn đèn pha, và rất ít dưỡng khí.'];
-  lines.forEach((l, i) => text(l, x, y + 92 * U + i * 28 * U, 18 * U, 'rgba(233,228,214,0.88)', 'left', 'italic'));
-  button(touchOn ? 'CHẠM ĐỂ LẶN' : 'LẶN XUỐNG', x + 110 * U, y + 220 * U, 220 * U, 50 * U, () => hit.add('Enter'));
-  if (!touchOn) text('Enter để bắt đầu', x + 110 * U, y + 262 * U, 12 * U, 'rgba(233,228,214,0.55)', 'center', 'italic');
-  text('W/S tiến lùi · A/D quay · Space nổi · Shift lặn · F đèn · Q sonar · E thu hộp đen · C hải đồ · M âm thanh', x, VH - 40 * U, 12 * U, 'rgba(233,228,214,0.55)', 'left', '', SERIF, false);
+  if (!fontsReady) return; // wait for the embedded fonts, never flash a fallback
+  const x = Math.max(40 * U, VW * 0.08), y = VH * 0.28, two = LANG === 'both';
+  spaced(T('MỘT CHUYẾN LẶN ĐÊM', 'A NIGHT DIVE'), x, y - 64 * U, 13 * U, GOLD, 6 * U);
+  text(T('VỰC SÂU', 'THE DEEP'), x - 4 * U, y, 96 * U, PALE, 'left', '700', SERIF);
+  if (LANG === 'both') text('THE DEEP', x, y + 62 * U, 16 * U, GOLD, 'left', '600');
+  else if (LANG === 'en') text('Vực Sâu', x, y + 62 * U, 16 * U, GOLD, 'left', 'italic 400', SERIF);
+  ctx.fillStyle = GOLD; ctx.fillRect(x, y + 82 * U, 64 * U, 1.5);
+  const lines = [
+    ['Năm con tàu chìm xuống vực trong cùng một đêm bão.', 'Five ships sank into the trench on the same stormy night.'],
+    ['Hộp đen của chúng vẫn nhấp nháy dưới đáy, nơi ánh trăng không chạm tới.', 'Their black boxes still blink on the seabed, far below the moonlight.'],
+    ['Bạn có một chiếc tàu ngầm nhỏ, một ngọn đèn pha, và rất ít dưỡng khí.', 'You have a small submarine, one floodlight, and very little air.'],
+  ];
+  let ly = y + 112 * U;
+  for (const [vi, en] of lines) {
+    text(T(vi, en), x, ly, 19 * U, 'rgba(233,228,214,0.92)', 'left', 'italic 400', SERIF);
+    if (two) { text(en, x, ly + 21 * U, 13 * U, 'rgba(233,228,214,0.55)', 'left', 'italic'); ly += 48 * U; } else ly += 30 * U;
+  }
+  const by = ly + 50 * U;
+  button(touchOn ? T('CHẠM ĐỂ LẶN', 'TAP TO DIVE') : T('LẶN XUỐNG', 'DIVE'), two ? (touchOn ? 'TAP TO DIVE' : 'DIVE') : '', x + 120 * U, by, 240 * U, 56 * U, () => hit.add('Enter'));
+  if (!touchOn) text(T('Enter để bắt đầu', 'Press Enter to start') + (two ? ' · Press Enter to start' : ''), x + 120 * U, by + 46 * U, 12 * U, 'rgba(233,228,214,0.55)', 'center', 'italic');
+  langChip(x, by + 84 * U);
+  if (!touchOn) {
+    text(T('W/S tiến lùi · A/D quay · Space nổi · Shift lặn · F đèn · Q sonar · E thu hộp đen · C hải đồ · M âm thanh', 'W/S move · A/D turn · Space rise · Shift dive · F lamp · Q sonar · E grab box · C chart · M sound'), x, VH - (two ? 52 : 40) * U, 12 * U, 'rgba(233,228,214,0.6)', 'left', '', BODY, false);
+    if (two) text('W/S move · A/D turn · Space rise · Shift dive · F lamp · Q sonar · E grab box · C chart · M sound', x, VH - 34 * U, 11 * U, 'rgba(233,228,214,0.4)', 'left', '', BODY, false);
+  }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, 8 * U); ctx.fillRect(0, VH - 8 * U, VW, 8 * U);
 }
 function drawEnd(win) {
   screenSpace(); ctx.clearRect(0, 0, VW, VH); pointerUI.length = 0;
-  const a = clamp(state.endT / 1.5, 0, 1);
+  const a = clamp(state.endT / 1.5, 0, 1), two = LANG === 'both', cy = VH * 0.32;
   ctx.fillStyle = `rgba(1,5,10,${0.75 * a})`; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = a;
-  spaced(win ? 'TRỞ VỀ' : 'CHÌM VÀO BÓNG TỐI', VW / 2, VH * 0.34, (win ? 64 : 48) * U, win ? PALE : '#e8b0a0', 8 * U, 'center');
-  ctx.fillStyle = GOLD; ctx.fillRect(VW / 2 - 32 * U, VH * 0.34 + 46 * U, 64 * U, 1.5);
-  if (!win) text(state.cause, VW / 2, VH * 0.34 + 84 * U, 20 * U, PALE, 'center', 'italic');
-  else text('Năm hộp đen đã về tới mặt nước. Những con tàu sẽ không bị lãng quên.', VW / 2, VH * 0.34 + 84 * U, 20 * U, PALE, 'center', 'italic');
-  text(state.gained, VW / 2, VH * 0.34 + 120 * U, 16 * U, GOLD, 'center', '');
+  const head = win ? ['TRỞ VỀ', 'HOMEWARD'] : ['CHÌM VÀO BÓNG TỐI', 'LOST TO THE DARK'];
+  text(T(head[0], head[1]), VW / 2, cy, (win ? 64 : 50) * U, win ? PALE : '#e8b0a0', 'center', '700', SERIF);
+  if (two) text(head[1], VW / 2, cy + 48 * U, 15 * U, GOLD, 'center', '600');
+  ctx.fillStyle = GOLD; ctx.fillRect(VW / 2 - 32 * U, cy + 66 * U, 64 * U, 1.5);
+  const msg = win ? ['Năm hộp đen đã về tới mặt nước. Những con tàu sẽ không bị lãng quên.', 'Five black boxes reached the surface. The ships will not be forgotten.'] : state.cause;
+  let ly = cy + 100 * U;
+  const pair = (p, size, color, style, font) => {
+    text(T(p[0], p[1]), VW / 2, ly, size, color, 'center', style, font);
+    if (two) { text(p[1], VW / 2, ly + size * 0.95, size * 0.68, 'rgba(233,228,214,0.55)', 'center', 'italic'); ly += size * 2.1; } else ly += size * 1.6;
+  };
+  pair(msg, 21 * U, PALE, 'italic 400', SERIF);
+  pair(state.gained, 16 * U, GOLD, '600', BODY);
   const st = state.stats;
-  text(`thời gian ${fmtTime(state.t)} · sonar ${st.pings} lần · sứa chích ${st.zaps} · cá cắn ${st.bites}`, VW / 2, VH * 0.34 + 150 * U, 13 * U, 'rgba(233,228,214,0.7)', 'center', 'italic');
-  button(win ? 'LẶN LẠI' : 'THỬ LẠI', VW / 2, VH * 0.34 + 220 * U, 200 * U, 48 * U, () => hit.add('Enter'));
+  pair([`thời gian ${fmtTime(state.t)} · sonar ${st.pings} lần · sứa chích ${st.zaps} · cá cắn ${st.bites}`,
+    `time ${fmtTime(state.t)} · sonar ${st.pings} pings · jelly stings ${st.zaps} · fish bites ${st.bites}`], 13 * U, 'rgba(233,228,214,0.75)', 'italic', BODY);
+  const again = win ? ['LẶN LẠI', 'DIVE AGAIN'] : ['THỬ LẠI', 'TRY AGAIN'];
+  button(T(again[0], again[1]), two ? again[1] : '', VW / 2, ly + 40 * U, 220 * U, 54 * U, () => hit.add('Enter'));
   ctx.globalAlpha = 1;
 }
 
@@ -534,7 +571,7 @@ function titleSetup() { // the submarine idles beside the first wreck for the ti
 }
 const scenes = {
   title: { update(dt) { state.t += dt; if (tapped('ok') || tapped('up')) startDive(); }, draw() { render3D('title'); drawTitle(); } },
-  figures: { update(dt) { state.t += dt; }, draw() { render3D('figures'); screenSpace(); ctx.clearRect(0, 0, VW, VH); text('tàu ngầm · sứa điện · cá răng nanh', VW / 2, VH - 40, 20, PALE); } },
+  figures: { update(dt) { state.t += dt; }, draw() { render3D('figures'); screenSpace(); ctx.clearRect(0, 0, VW, VH); text(TL('tàu ngầm · sứa điện · cá răng nanh', 'submarine · jellyfish · fangfish'), VW / 2, VH - 40, 20, PALE); } },
   play: {
     update(dt) {
       if (tapped('pause')) { scene = 'pause'; return; }
@@ -548,8 +585,12 @@ const scenes = {
     update() { if (tapped('pause') || tapped('ok')) scene = 'play'; },
     draw() {
       render3D('pause'); drawHUD(); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, VW, VH);
-      spaced('TẠM DỪNG', VW / 2, VH / 2 - 20 * U, 40 * U, PALE, 8 * U, 'center');
-      text('Esc hoặc Enter để lặn tiếp · M bật/tắt âm thanh', VW / 2, VH / 2 + 30 * U, 15 * U, GOLD, 'center', 'italic');
+      pointerUI.length = 0;
+      text(T('TẠM DỪNG', 'PAUSED'), VW / 2, VH / 2 - 40 * U, 44 * U, PALE, 'center', '700', SERIF);
+      if (LANG === 'both') text('PAUSED', VW / 2, VH / 2 - 6 * U, 14 * U, GOLD, 'center', '600');
+      text(T('Esc hoặc Enter để lặn tiếp · M bật/tắt âm thanh', 'Esc or Enter to resume · M toggles sound'), VW / 2, VH / 2 + 26 * U, 15 * U, GOLD, 'center', 'italic');
+      if (LANG === 'both') text('Esc or Enter to resume · M toggles sound', VW / 2, VH / 2 + 46 * U, 12 * U, 'rgba(233,228,214,0.6)', 'center', 'italic');
+      langChip(VW / 2 - 130 * U, VH / 2 + 86 * U);
     },
   },
   over: { update(dt) { state.endT += dt; if (state.endT > 1 && (tapped('ok') || tapped('retry'))) startDive(); }, draw() { render3D('over'); drawEnd(false); } },
@@ -559,6 +600,7 @@ const scenes = {
 // ---- Loop: fixed step, frame time clamped -------------------------------------------------------
 function step() {
   if (tapped('mute')) setMuted(!muted);
+  if (tapped('lang')) cycleLang();
   scenes[scene].update(STEP); hit.clear();
   if (audio) {
     const s = state.sub, depth = -s.pos.y;
