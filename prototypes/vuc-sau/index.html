@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Một game 3D lặn biển tối tìm xác tàu, gói trong một trang web, có giữ được cảm giác điện ảnh không? -->
+<!-- Date: 2026-12-01 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04101a">
+<title>Vực Sâu</title>
+<script>if(location.protocol==='http:'&&location.hostname==='vucsau.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04101a; }
+  body { user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; position: fixed; left: 0; top: 0; }
+  #hud { pointer-events: none; }
+  #touch { display: none; position: fixed; inset: 0; pointer-events: none;
+    font-family: Georgia, "Times New Roman", "DejaVu Serif", serif; }
+  #stickzone { position: absolute; left: 0; bottom: 0; width: 45%; height: 70%; pointer-events: auto; }
+  #stickbase { display: none; position: absolute; width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,0.10); border: 2px solid rgba(230,190,120,0.45); }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(240,210,150,0.55); }
+  .b { position: absolute; width: 62px; height: 62px; border-radius: 50%; pointer-events: auto;
+    background: #0d1c28; border: 2px solid #c9a35f; color: #fff; font-size: 12px; letter-spacing: 1px;
+    display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0.85; }
+  .b.on { background: #3b2d14; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="touch">
+  <div id="stickzone"><div id="stickbase"><div id="knob"></div></div></div>
+  <div class="b" style="right:24px;bottom:110px" data-code="Space">LÊN</div>
+  <div class="b" style="right:24px;bottom:30px" data-code="ShiftLeft">XUỐNG</div>
+  <div class="b" style="right:104px;bottom:30px" data-code="KeyQ">SONAR</div>
+  <div class="b" style="right:104px;bottom:110px" data-code="KeyE">THU</div>
+  <div class="b" style="right:184px;bottom:30px" data-code="KeyF">ĐÈN</div>
+  <div class="b" style="left:12px;top:12px;width:48px;height:48px" data-code="Escape">II</div>
+  <div class="b" style="left:12px;top:70px;width:48px;height:48px" data-code="KeyC">MAP</div>
+</div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
